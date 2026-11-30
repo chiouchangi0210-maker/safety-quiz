@@ -98,6 +98,21 @@ ol.items{list-style:none;margin:0;padding:0}
 .remark{padding:12px 16px;font-size:calc(13px*var(--fs));color:var(--muted);border-bottom:1px solid var(--line)}
 .remark p{margin:0}
 .sign{padding:12px 16px 18px;display:grid;gap:10px}
+/* 簽名 */
+.sigbox{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:-4px}
+.sigbox img{height:56px;max-width:220px;background:#fff;border:1px solid var(--line);border-radius:4px;padding:2px 6px}
+.sigbox button{border:1.5px solid var(--steel-2);background:transparent;color:var(--steel-2);border-radius:3px;font-weight:700;padding:4px 12px;min-height:34px}
+.sigbox button.sub{border-color:var(--line);color:var(--muted);font-weight:500}
+.sigpad{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:12px}
+.sigpad.open{display:flex}
+.sigpad-in{background:var(--sheet);border-radius:8px;padding:14px;width:min(640px,100%);display:grid;gap:10px}
+.sigpad-in h3{margin:0;font-size:17px}
+.sigpad-in p{margin:0;font-size:13px;color:var(--muted)}
+.sigpad canvas{width:100%;height:220px;background:#fff;border:1.5px dashed #9aa5ae;border-radius:6px;touch-action:none;display:block}
+.sigpad .row{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:8px}
+.sigpad .row button{min-height:42px;border-radius:4px;font-weight:700;border:1.5px solid var(--line);background:transparent}
+.sigpad .row .ok{background:var(--steel-2);border-color:var(--steel-2);color:var(--sheet)}
+.paper .pfoot img.psig{height:13mm;vertical-align:middle;margin:0 4px}
 
 /* stamp: the one memorable thing */
 .stamp{position:absolute;right:14px;top:12px;width:92px;height:92px;border:3px solid var(--miss);border-radius:50%;
@@ -228,8 +243,10 @@ ol.items{list-style:none;margin:0;padding:0}
         <p>2. 點一下項目就會打勾「✓」（符合），再點一次取消；無該項目者點「／ 無此項」，檢附資料不齊全者點「不齊全」並寫明原因。</p>
       </div>
       <div class="sign">
-        <div class="field"><label for="contact">事業單位聯絡人及電話</label><input id="contact" autocomplete="off"></div>
-        <div class="field"><label for="officer">承辦人</label><input id="officer" autocomplete="off"></div>
+        <div class="field"><label for="contact">檢查人員</label><input id="contact" autocomplete="off"></div>
+        <div class="sigbox" id="sig-contact"></div>
+        <div class="field"><label for="officer">主管</label><input id="officer" autocomplete="off"></div>
+        <div class="sigbox" id="sig-officer"></div>
       </div>
     </div>
     <div class="screen-only" id="photoView" hidden>
@@ -256,6 +273,19 @@ ol.items{list-style:none;margin:0;padding:0}
   </div>
 </footer>
 <div class="toast" id="toast" role="status"></div>
+<input type="file" id="sigFile" accept="image/*" hidden>
+<div class="sigpad" id="sigpad" role="dialog" aria-modal="true" aria-labelledby="sigTitle">
+  <div class="sigpad-in">
+    <h3 id="sigTitle">簽名</h3>
+    <p>請在下方白色框內用手指（或滑鼠）簽名；手機可轉成橫向，簽名空間較大。</p>
+    <canvas id="sigCanvas"></canvas>
+    <div class="row">
+      <button type="button" id="sigClear">清除重簽</button>
+      <button type="button" id="sigCancel">取消</button>
+      <button type="button" class="ok" id="sigOk">確定</button>
+    </div>
+  </div>
+</div>
 <div class="viewer" id="viewer"><img alt="照片放大"></div>
 <div class="pv" id="pv" aria-label="列印預覽與標註">
   <div class="tools" id="tools">
@@ -373,6 +403,7 @@ function render(){
     return `<button type="button" class="chip" aria-pressed="${on}" data-e="${e}"><span class="box">${on?"✓":""}</span>${e}</button>`;
   }).join("");
   $("equipNo").value = s.no; $("contact").value = s.contact; $("officer").value = s.officer;
+  renderSig();
   $("items").innerHTML = allItems().map((it, n) => {
     const r = s.res[it.id];
     const note = it.law ? `${esc(it.note)}　<a href="${LAW}" target="_blank" rel="noopener">相關法規</a>` : esc(it.note);
@@ -422,7 +453,7 @@ function renderPrint(){
     <p>設備編號：${esc(s.no)}</p></div>
     <table class="pf"><thead><tr><th>項次</th><th>檢附資料名稱</th><th>檢查結果</th><th>注意事項</th></tr></thead><tbody>${rows}</tbody></table>
     <div class="pfoot"><p>備註：1. 檢附資料若為影本需蓋「事業單位」章及「與正本相符」章。2. 檢附資料符合者請於結果欄內打「V」，無該項目者「／」，檢附資料不齊全者請於結果欄內述明原因。</p>
-    <p>事業單位聯絡人及電話：${esc(s.contact)}　　承辦人：${esc(s.officer)}</p></div>`;
+    <p>檢查人員：${esc(s.contact)}${sigImg(s,"contact")}　　主管：${esc(s.officer)}${sigImg(s,"officer")}</p></div>`;
 }
 
 $("stages").addEventListener("click", e => {
@@ -522,6 +553,78 @@ let tt; function toast(m){ const el=$("toast"); el.textContent=m; el.classList.a
   b.addEventListener("click",()=>{ i=(i+1)%LV.length; try{localStorage.setItem(K,i);}catch{} apply(); });
   apply();
 })();
+
+// ===== 簽名 =====
+const sigImg = (s, k) => s.sig && s.sig[k] ? `<img class="psig" src="${s.sig[k]}" alt="簽名">` : "";
+const SIG_LABEL = { contact:"檢查人員", officer:"主管" };
+function renderSig(){
+  const s = st();
+  ["contact","officer"].forEach(k => {
+    const v = s.sig && s.sig[k];
+    $("sig-"+k).innerHTML = v
+      ? `<img src="${v}" alt="${SIG_LABEL[k]}簽名"><button type="button" data-sig="${k}">重簽</button><button type="button" class="sub" data-sigdel="${k}">刪除簽名</button>`
+      : `<button type="button" data-sig="${k}">✍️ ${SIG_LABEL[k]}簽名</button><button type="button" class="sub" data-sigfile="${k}">🖼️ 選簽名圖檔</button>`;
+  });
+}
+let sigKey = null, sigDirty = false, sigDraw = false;
+const sc = $("sigCanvas"), sx = sc.getContext("2d");
+function sigOpen(k){
+  sigKey = k; sigDirty = false;
+  $("sigTitle").textContent = SIG_LABEL[k] + "簽名";
+  $("sigpad").classList.add("open");
+  const r = sc.getBoundingClientRect(), dpr = Math.max(1, window.devicePixelRatio || 1);
+  sc.width = Math.round(r.width * dpr); sc.height = Math.round(r.height * dpr);
+  sx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  sx.lineWidth = 2.6; sx.lineCap = "round"; sx.lineJoin = "round"; sx.strokeStyle = "#111";
+  sx.clearRect(0, 0, r.width, r.height);
+}
+function sigClose(){ $("sigpad").classList.remove("open"); sigKey = null; }
+const sigPt = e => { const r = sc.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+sc.addEventListener("pointerdown", e => { e.preventDefault(); sc.setPointerCapture(e.pointerId); sigDraw = true; const [x,y] = sigPt(e); sx.beginPath(); sx.moveTo(x,y); sx.lineTo(x+0.1,y+0.1); sx.stroke(); sigDirty = true; });
+sc.addEventListener("pointermove", e => { if (!sigDraw) return; e.preventDefault(); const [x,y] = sigPt(e); sx.lineTo(x,y); sx.stroke(); });
+["pointerup","pointercancel"].forEach(t => sc.addEventListener(t, () => { sigDraw = false; }));
+$("sigClear").addEventListener("click", () => { sx.clearRect(0, 0, sc.width, sc.height); sigDirty = false; });
+$("sigCancel").addEventListener("click", sigClose);
+$("sigOk").addEventListener("click", () => {
+  if (!sigDirty) { toast("請先簽名"); return; }
+  // 裁掉空白邊，讓簽名在表格上大小剛好
+  const w = sc.width, h = sc.height, d = sx.getImageData(0, 0, w, h).data;
+  let x0 = w, y0 = h, x1 = 0, y1 = 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y*w + x)*4 + 3] > 0) { if (x<x0) x0=x; if (x>x1) x1=x; if (y<y0) y0=y; if (y>y1) y1=y; }
+  const pad = 8; x0 = Math.max(0, x0-pad); y0 = Math.max(0, y0-pad); x1 = Math.min(w-1, x1+pad); y1 = Math.min(h-1, y1+pad);
+  const out = document.createElement("canvas"), cw = x1-x0+1, ch = y1-y0+1, k = Math.min(1, 480 / cw);
+  out.width = Math.round(cw*k); out.height = Math.round(ch*k);
+  out.getContext("2d").drawImage(sc, x0, y0, cw, ch, 0, 0, out.width, out.height);
+  const s = st(); s.sig ||= {}; s.sig[sigKey] = out.toDataURL("image/png");
+  save(); sigClose(); renderSig(); renderPrint(); toast("已簽名");
+});
+document.querySelector(".sign").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.sig) sigOpen(b.dataset.sig);
+  if (b.dataset.sigfile) { sigFileKey = b.dataset.sigfile; $("sigFile").click(); }
+  if (b.dataset.sigdel) { if (!confirm("刪除這個簽名？")) return; const s = st(); if (s.sig) delete s.sig[b.dataset.sigdel]; save(); renderSig(); renderPrint(); }
+});
+
+// 從相簿選簽名圖：把白色背景去掉、縮小後存在這支手機裡
+let sigFileKey = null;
+$("sigFile").addEventListener("change", e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f || !sigFileKey) return;
+  const url = URL.createObjectURL(f), im = new Image();
+  im.onload = () => {
+    const k = Math.min(1, 480 / im.width, 200 / im.height);
+    const c = document.createElement("canvas"); c.width = Math.round(im.width*k); c.height = Math.round(im.height*k);
+    const g = c.getContext("2d"); g.drawImage(im, 0, 0, c.width, c.height);
+    const d = g.getImageData(0, 0, c.width, c.height), a = d.data;
+    for (let i = 0; i < a.length; i += 4) { const lum = (a[i]+a[i+1]+a[i+2])/3; if (lum > 200) a[i+3] = 0; else if (lum > 150) a[i+3] = Math.round(a[i+3]*(200-lum)/50); }
+    g.putImageData(d, 0, 0);
+    URL.revokeObjectURL(url);
+    const s = st(); s.sig ||= {}; s.sig[sigFileKey] = c.toDataURL("image/png");
+    try { save(); } catch {}
+    renderSig(); renderPrint(); toast("已套用簽名圖");
+  };
+  im.onerror = () => { URL.revokeObjectURL(url); toast("無法讀取這張圖片"); };
+  im.src = url;
+});
 
 // ===== 列印預覽 + 手繪標註 =====
 const pv = $("pv");
