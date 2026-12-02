@@ -1,0 +1,653 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>職安設施規則測驗</title>
+  <meta name="theme-color" content="#126c67">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="設施規則測驗">
+  <link rel="manifest" href="osh.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #1d252f;
+      --muted: #607083;
+      --line: #d9e1ea;
+      --bg: #f6f8fb;
+      --panel: #ffffff;
+      --primary: #126c67;
+      --primary-ink: #ffffff;
+      --accent: #b03a2e;
+      --ok: #1f7a4d;
+      --bad: #b3261e;
+      --warn: #8a5a00;
+      --shadow: 0 10px 30px rgba(21, 37, 51, .08);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.55;
+    }
+
+    button, input, select { font: inherit; }
+    button {
+      border: 0;
+      border-radius: 8px;
+      padding: 12px 14px;
+      min-height: 46px;
+      background: #e9eef4;
+      color: var(--ink);
+      font-weight: 700;
+    }
+    button.primary { background: var(--primary); color: var(--primary-ink); }
+    button.warn { background: #fff3d6; color: var(--warn); }
+    button.ghost { background: transparent; border: 1px solid var(--line); }
+    button:disabled { opacity: .45; }
+
+    .app {
+      min-height: 100dvh;
+      display: grid;
+      grid-template-rows: auto auto 1fr auto;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      background: rgba(246, 248, 251, .94);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--line);
+      padding: 12px 14px 10px;
+    }
+    .title-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      justify-content: space-between;
+    }
+    h1 {
+      margin: 0;
+      font-size: 18px;
+      line-height: 1.25;
+      letter-spacing: 0;
+    }
+    .status-pill {
+      flex: 0 0 auto;
+      border-radius: 999px;
+      background: #e8f4f2;
+      color: #07534f;
+      padding: 6px 10px;
+      font-size: 13px;
+      font-weight: 800;
+    }
+    .progress {
+      margin-top: 10px;
+      height: 8px;
+      border-radius: 999px;
+      background: #dfe6ee;
+      overflow: hidden;
+    }
+    .progress > div {
+      height: 100%;
+      width: 0;
+      background: linear-gradient(90deg, #126c67, #5a7f2f);
+    }
+    .toolbar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--line);
+      background: #fff;
+    }
+    .toolbar select {
+      width: 100%;
+      min-height: 44px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 0 10px;
+      background: #fff;
+      color: var(--ink);
+    }
+    main {
+      width: 100%;
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 14px;
+    }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      padding: 16px;
+    }
+    .meta {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+    .question {
+      font-size: 18px;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    .answers {
+      display: grid;
+      gap: 10px;
+      margin-top: 16px;
+    }
+    .answer-row {
+      display: grid;
+      grid-template-columns: 42px 1fr;
+      align-items: center;
+      gap: 10px;
+    }
+    .answer-row label {
+      width: 42px;
+      height: 42px;
+      display: grid;
+      place-items: center;
+      border-radius: 8px;
+      background: #eef4f7;
+      color: var(--muted);
+      font-weight: 800;
+    }
+    .answer-row input {
+      width: 100%;
+      min-height: 48px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 0 12px;
+      background: #fff;
+      color: var(--ink);
+      font-size: 18px;
+    }
+    .answer-row.correct input { border-color: rgba(31, 122, 77, .7); background: #f0faf5; }
+    .answer-row.wrong input { border-color: rgba(179, 38, 30, .7); background: #fff4f3; }
+    .feedback {
+      margin-top: 14px;
+      padding: 12px;
+      border-radius: 8px;
+      background: #f0f4f8;
+      color: var(--muted);
+      font-weight: 700;
+      min-height: 48px;
+    }
+    .feedback.ok { background: #edf8f2; color: var(--ok); }
+    .feedback.bad { background: #fff1ef; color: var(--bad); }
+    .footer {
+      position: sticky;
+      bottom: 0;
+      z-index: 4;
+      border-top: 1px solid var(--line);
+      background: rgba(255,255,255,.96);
+      backdrop-filter: blur(14px);
+      padding: 10px 14px max(10px, env(safe-area-inset-bottom));
+    }
+    .actions {
+      max-width: 780px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+    }
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 14px;
+    }
+    .stat {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px;
+      background: #fff;
+    }
+    .stat b { display: block; font-size: 22px; line-height: 1.2; }
+    .stat span { color: var(--muted); font-size: 12px; font-weight: 700; }
+    .locked {
+      min-height: 100dvh;
+      display: grid;
+      place-items: center;
+      padding: 18px;
+      background: var(--bg);
+    }
+    .locked .panel {
+      width: min(100%, 480px);
+    }
+    .locked input {
+      width: 100%;
+      min-height: 48px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 0 12px;
+      margin: 12px 0;
+    }
+    .hidden { display: none !important; }
+    .tabs { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:10px; }
+    .tabs button { min-height:38px; padding:6px; }
+    .tabs button.on { background: var(--primary); color:#fff; }
+    .toolbar.three { grid-template-columns: 1.4fr 1fr 1fr; }
+    .right-ans { color: var(--bad); font-weight:800; font-size:14px; margin-left:52px; }
+    .panel.wrong-q { border:2px solid var(--bad); }
+    .match { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px; }
+    .match .col { display:grid; gap:8px; align-content:start; }
+    .mi { border:1px solid var(--line); border-radius:8px; padding:10px; background:#fff; min-height:48px; font-weight:700; cursor:pointer; text-align:left; }
+    .mi.sel { outline:3px solid var(--primary); }
+    .mi.done { background:#edf8f2; border-color:var(--ok); color:var(--ok); }
+    .mi.miss { border:2px solid var(--bad); color:var(--bad); }
+    .mi.miss.done { background:#fff1ef; }
+    .mi.bad { background:var(--bad); color:#fff; }
+    .errs { margin-top:12px; color:var(--bad); font-size:14px; line-height:1.8; font-weight:700; }
+    @media (max-width: 430px) {
+      .toolbar, .toolbar.three { grid-template-columns: 1fr; }
+      .actions { grid-template-columns: 1fr 1fr; }
+      .actions .primary { grid-column: span 2; }
+      .summary { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <section id="locked" class="locked hidden">
+    <div class="panel">
+      <h1>職安設施規則測驗</h1>
+      <p id="lockMessage"></p>
+      <input id="accessCode" inputmode="numeric" autocomplete="one-time-code" placeholder="輸入授權碼">
+      <button id="unlockBtn" class="primary">啟用</button>
+    </div>
+  </section>
+
+  <section id="app" class="app hidden">
+    <header>
+      <div class="title-row">
+        <h1>職安設施規則測驗</h1>
+        <div id="scorePill" class="status-pill">0 / 0</div>
+      </div>
+      <div class="progress"><div id="progressBar"></div></div>
+      <div class="tabs"><button id="tabFill" class="on">填充</button><button id="tabMatch">連連看</button></div>
+    </header>
+    <div class="toolbar three">
+      <select id="chapter"></select>
+      <select id="mode">
+        <option value="all">全部題目</option>
+        <option value="wrong">錯題重練</option>
+        <option value="unanswered">未作答</option>
+      </select>
+      <select id="order">
+        <option value="normal">依原順序</option>
+        <option value="shuffle">隨機順序</option>
+      </select>
+    </div>
+    <main>
+      <section class="panel" id="fillPanel">
+        <div class="meta">
+          <span id="chapTag"></span>
+          <span id="counter"></span>
+          <span id="slotCount"></span>
+          <span id="sourceRow"></span>
+        </div>
+        <div id="question" class="question"></div>
+        <div id="answers" class="answers"></div>
+        <div id="feedback" class="feedback">填完後按「判分」。</div>
+        <div class="summary">
+          <div class="stat"><b id="answeredStat">0</b><span>已判分題目</span></div>
+          <div class="stat"><b id="correctStat">0</b><span>答對填空</span></div>
+          <div class="stat"><b id="wrongStat">0</b><span>答錯填空</span></div>
+        </div>
+      </section>
+      <section id="matchPanel" class="panel hidden">
+        <div class="meta"><span id="matchChap"></span><span id="matchScore"></span></div>
+        <div>點左邊一項，再點右邊對應的答案。</div>
+        <div class="match"><div class="col" id="mL"></div><div class="col" id="mR"></div></div>
+        <div class="errs" id="mErrs"></div>
+        <button id="matchNext" class="primary" style="width:100%;margin-top:12px">換一組</button>
+      </section>
+    </main>
+    <footer class="footer" id="fillFooter">
+      <div class="actions">
+        <button id="prevBtn" class="ghost">上一題</button>
+        <button id="nextBtn" class="ghost">下一題</button>
+        <button id="gradeBtn" class="primary">判分</button>
+        <button id="showBtn" class="warn">看答案</button>
+        <button id="resetBtn">重來</button>
+      </div>
+    </footer>
+  </section>
+
+  <script>
+    const CONFIG = {
+      expiryDate: "2026-12-31",
+      accessCode: "114196",
+      requireAccessCode: false
+    };
+    const QUESTIONS = [{"chapter": "第一章 總則", "article": "3", "question": "本規則所稱特高壓，係指超過( )伏特之電壓；高壓，係指超過( )伏特至( )伏特之電壓；低壓，係指( )伏特以下之電壓。", "answers": ["22800", "600", "22800", "600"], "id": 1}, {"chapter": "第一章 總則", "article": "13", "question": "一、乙醚、汽油、乙醛、環氧丙烷、二硫化碳及其他閃火點未滿攝氏零下( )度之物質。", "answers": ["30"], "id": 2}, {"chapter": "第一章 總則", "article": "13", "question": "二、正己烷、環氧乙烷、丙酮、苯、丁酮及其他閃火點在攝氏零下( )度以上，未滿攝氏( )度之物質。", "answers": ["30", "0"], "id": 3}, {"chapter": "第一章 總則", "article": "13", "question": "三、乙醇、甲醇、二甲苯、乙酸戊酯及其他閃火點在攝氏( )度以上，未滿攝氏( )度之物質。", "answers": ["0", "30"], "id": 4}, {"chapter": "第一章 總則", "article": "13", "question": "四、煤油、輕油、松節油、異戊醇、醋酸及其他閃火點在攝氏( )度以上，未滿攝氏( )度之物質。", "answers": ["30", "65"], "id": 5}, {"chapter": "第一章 總則", "article": "15", "question": "四、其他於一大氣壓下、攝氏( )度時，具有可燃性之氣體。", "answers": ["15"], "id": 6}, {"chapter": "第一章 總則", "article": "17", "question": "前項之氣體集合裝置，係指由導管連接( )個以上之可燃性氣體容器之裝置，或由導管連結( )個以下之可燃性氣體容器之裝置中，其容器之容積之合計在氫氣或溶解性乙炔之容器為( )公升以上，其他可燃性氣體之容器為( )公升以上者。", "answers": ["10", "9", "400", "1000"], "id": 7}, {"chapter": "第一章 總則", "article": "18", "question": "一、在常用溫度下，表壓力（以下簡稱壓力）達每平方公分( )公斤以上之壓縮氣體或溫度在攝氏( )度時之壓力可達每平方公分( )公斤以上之壓縮氣體。但不含壓縮乙炔氣。", "answers": ["10", "35", "10"], "id": 8}, {"chapter": "第一章 總則", "article": "18", "question": "二、在常用溫度下，壓力達每平方公分( )公斤以上之壓縮乙炔氣或溫度在攝氏( )度時之壓力可達每平方公分( )公斤以上之壓縮乙炔氣。", "answers": ["2", "15", "2"], "id": 9}, {"chapter": "第一章 總則", "article": "18", "question": "三、在常用溫度下，壓力達每平方公分( )公斤以上之液化氣體或壓力達每平方公分( )公斤時之溫度在攝氏( )度以下之液化氣體。", "answers": ["2", "2", "35"], "id": 10}, {"chapter": "第一章 總則", "article": "18", "question": "四、除前款規定者外，溫度在攝氏( )度時，壓力超過每平方公分( )公斤以上之液化氣體中之液化氰化氫、液化溴甲烷、液化環氧乙烷或其他經中央主管機關指定之液化氣體。", "answers": ["35", "0"], "id": 11}, {"chapter": "第二章 工作場所及通路", "article": "21-2", "question": "七、日間封閉車道、路肩逾( )小時或夜間封閉車道、路肩逾( )小時者，應訂定安全防護計畫，並指派專人指揮勞工作業及確認依交通維持圖說之管制設施施作。", "answers": ["2", "1"], "id": 12}, {"chapter": "第二章 工作場所及通路", "article": "21-3", "question": "雇主使勞工於工作場所從事下列作業前，應依中央主管機關公告之內容及方式，實施風險評估及採取預防措施，並留存紀錄或文件( )年：", "answers": ["3"], "id": 13}, {"chapter": "第二章 工作場所及通路", "article": "21-3", "question": "（七）高度在( )公尺以上之工作場所邊緣及開口，未能設置護欄、護蓋之影視拍攝作業。", "answers": ["2"], "id": 14}, {"chapter": "第二章 工作場所及通路", "article": "21-3", "question": "（一）模板支撐高度在( )公尺以上，且面積達( )平方公尺以上之灌漿作業。", "answers": ["7", "100"], "id": 15}, {"chapter": "第二章 工作場所及通路", "article": "21-3", "question": "（二）高度( )公尺以上施工架組立及拆除作業。", "answers": ["50"], "id": 16}, {"chapter": "第二章 工作場所及通路", "article": "21-3", "question": "（三）開挖深度達( )公尺以上，且面積達( )平方公尺之開挖作業、擋土支撐組立及拆除作業。", "answers": ["18", "500"], "id": 17}, {"chapter": "第二章 工作場所及通路", "article": "25", "question": "雇主對於建築物之工作室，其樓地板至天花板淨高應在( )公尺以上。但建築法規另有規定者，從其規定。", "answers": ["2.1"], "id": 18}, {"chapter": "第二章 工作場所及通路", "article": "29", "question": "一、如在原動機與鍋爐房中，或在機械四周通往工作台之工作用階梯，其寬度不得小於( )公分。", "answers": ["56"], "id": 19}, {"chapter": "第二章 工作場所及通路", "article": "29", "question": "二、斜度不得大於( )度。", "answers": ["60"], "id": 20}, {"chapter": "第二章 工作場所及通路", "article": "29", "question": "三、梯級面深度不得小於( )公分。", "answers": ["15"], "id": 21}, {"chapter": "第二章 工作場所及通路", "article": "29-5", "question": "前條及前項所定確認，應由專人辦理，其紀錄應保存( )年。", "answers": ["3"], "id": 22}, {"chapter": "第二章 工作場所及通路", "article": "29-6", "question": "雇主使勞工於有危害勞工之虞之局限空間從事作業時，其進入許可應由雇主、工作場所負責人或現場作業主管簽署後，始得使勞工進入作業。對勞工之進出，應予確認、( )名登記，並作成紀錄保存( )年。", "answers": ["0", "3"], "id": 23}, {"chapter": "第二章 工作場所及通路", "article": "31", "question": "一、應有適應其用途之寬度，其主要人行道不得小於( )公尺。", "answers": ["1"], "id": 24}, {"chapter": "第二章 工作場所及通路", "article": "31", "question": "二、各機械間或其他設備間通道不得小於( )公分。", "answers": ["80"], "id": 25}, {"chapter": "第二章 工作場所及通路", "article": "31", "question": "三、自路面起算( )公尺高度之範圍內，不得有障礙物。但因工作之必要，經採防護措施者，不在此限。", "answers": ["2"], "id": 26}, {"chapter": "第二章 工作場所及通路", "article": "33", "question": "雇主對車輛通行道寬度，應為最大車輛寬度之二倍再加( )公尺，如係單行道則為最大車輛之寬度加( )公尺。車輛通行道上，並禁止放置物品。", "answers": ["1", "1"], "id": 27}, {"chapter": "第二章 工作場所及通路", "article": "36", "question": "二、傾斜應保持在( )度以下。但設置樓梯者或其高度未滿( )公尺而設置有扶手者，不在此限。", "answers": ["30", "2"], "id": 28}, {"chapter": "第二章 工作場所及通路", "article": "36", "question": "三、傾斜超過( )度以上者，應設置踏條或採取防止溜滑之措施。", "answers": ["15"], "id": 29}, {"chapter": "第二章 工作場所及通路", "article": "36", "question": "四、有墜落之虞之場所，應置備高度( )公分以上之堅固扶手。在作業上認有必要時，得在必要之範圍內設置活動扶手。", "answers": ["75"], "id": 30}, {"chapter": "第二章 工作場所及通路", "article": "36", "question": "五、設置於豎坑內之通道，長度超過( )公尺者，每隔( )公尺內應設置平台一處。", "answers": ["15", "10"], "id": 31}, {"chapter": "第二章 工作場所及通路", "article": "36", "question": "六、營建使用之高度超過( )公尺以上之階梯，應於每隔( )公尺內設置平台一處。", "answers": ["8", "7"], "id": 32}, {"chapter": "第二章 工作場所及通路", "article": "36", "question": "七、通道路用漏空格條製成者，其縫間隙不得超過( )公分，超過時，應裝置鐵絲網防護。", "answers": ["3"], "id": 33}, {"chapter": "第二章 工作場所及通路", "article": "37", "question": "三、踏條與牆壁間應保持( )公分以上之淨距。", "answers": ["16.5"], "id": 34}, {"chapter": "第二章 工作場所及通路", "article": "37", "question": "六、平台用漏空格條製成者，其縫間隙不得超過( )公分；超過時，應裝置鐵絲網防護。", "answers": ["3"], "id": 35}, {"chapter": "第二章 工作場所及通路", "article": "37", "question": "七、梯之頂端應突出板面( )公分以上。", "answers": ["60"], "id": 36}, {"chapter": "第二章 工作場所及通路", "article": "37", "question": "八、梯長連續超過( )公尺時，應每隔( )公尺以下設一平台，並應於距梯底( )公尺以上部分，設置護籠或其他保護裝置。但符合下列規定之一者，不在此限：", "answers": ["6", "9", "2"], "id": 37}, {"chapter": "第二章 工作場所及通路", "article": "37", "question": "（一）未設置護籠或其它保護裝置，已於每隔( )公尺以下設一平台者。", "answers": ["6"], "id": 38}, {"chapter": "第二章 工作場所及通路", "article": "38", "question": "一、傾斜路之斜度不得大於( )度。", "answers": ["20"], "id": 39}, {"chapter": "第三章 機械災害之防止", "article": "49", "question": "一、離地( )公尺以內之傳動帶或附近有勞工工作或通行而有接觸危險者，應裝置適當之圍柵或護網。", "answers": ["2"], "id": 40}, {"chapter": "第三章 機械災害之防止", "article": "49", "question": "二、幅寬( )公分以上，速度每分鐘( )公尺以上，兩軸間距離( )公尺以上之架空傳動帶週邊下方，有勞工工作或通行之各段，應裝設堅固適當之圍柵或護網。", "answers": ["20", "550", "3"], "id": 41}, {"chapter": "第三章 機械災害之防止", "article": "50", "question": "一、離地( )公尺以內之轉軸或附近有勞工工作或通行而有接觸之危險者，應有適當之圍柵、掩蓋護網或套管。", "answers": ["2"], "id": 42}, {"chapter": "第三章 機械災害之防止", "article": "62", "question": "四、規定研磨機使用，應於每日作業開始前試轉( )分鐘以上，研磨輪更換時應先檢驗有無裂痕，並在防護罩下試轉( )分鐘以上。", "answers": ["1", "3"], "id": 43}, {"chapter": "第三章 機械災害之防止", "article": "62", "question": "前項第一款之速率試驗，應按最高使用周速度增加百分之( )為之。直徑不滿( )公分之研磨輪得免予速率試驗。", "answers": ["50", "10"], "id": 44}, {"chapter": "第三章 機械災害之防止", "article": "63-1", "question": "雇主對於使用水柱壓力達每平方公分( )公斤以上之高壓水切割裝置，從事沖蝕、剝離、切除、疏通及沖擊等作業，應依下列事項辦理：", "answers": ["350"], "id": 45}, {"chapter": "第三章 機械災害之防止", "article": "76", "question": "為防止勞工有自粉碎機及混合機之開口部分墜落之虞，雇主應有覆蓋，護圍、高度在( )公分以上之圍柵等必要設備。但設置覆蓋、護圍或圍柵有阻礙作業，且從事該項作業之勞工佩戴安全帶或安全索以防止墜落者，不在此限。", "answers": ["90"], "id": 46}, {"chapter": "第三章 機械災害之防止", "article": "84", "question": "雇主於施行旋轉輪機、離心分離機等週邊速率超越每秒( )公尺以上之高速回轉體之試驗時，為防止高速回轉體之破裂之危險，應於專用之堅固建築物內或以堅固之隔牆隔離之場所實施。但試驗次條規定之高速回轉體以外者，其試驗設備已有堅固覆罩等足以阻擋該高速回轉體破裂引起之危害設備者，不在此限。", "answers": ["25"], "id": 47}, {"chapter": "第三章 機械災害之防止", "article": "85", "question": "雇主於施行轉軸之重量超越( )公噸，且轉軸之週邊速率在每秒( )公尺以上之高速回轉體之試驗時，應於事先就與該軸材質、形狀等施行非破壞檢查，確認其無破壞原因存在時始為之。", "answers": ["1", "120"], "id": 48}, {"chapter": "第四章 危險性機械、設備及器具", "article": "91", "question": "雇主對於起重機具之吊鉤或吊具，為防止與吊架或捲揚胴接觸、碰撞，應有至少保持○( )公尺距離之過捲預防裝置，如為直動式過捲預防裝置者，應保持○．○( )公尺以上距離；並於鋼索上作顯著標示或設警報裝置，以防止過度捲揚所引起之損傷。", "answers": ["0.25", "5"], "id": 49}, {"chapter": "第四章 危險性機械、設備及器具", "article": "95", "question": "雇主對於升降機之升降路各樓出入口門，應有連鎖裝置，使搬器地板與樓板相差( )公分以上時，升降路出入口門不能開啟之。", "answers": ["7.5"], "id": 50}, {"chapter": "第四章 危險性機械、設備及器具", "article": "97", "question": "雇主對於起重機具所使用之吊掛構件，應使其具足夠強度，使用之吊鉤或鉤環及附屬零件，其斷裂荷重與所承受之最大荷重比之安全係數，應在( )以上。但相關法規另有規定者，從其規定。", "answers": ["4"], "id": 51}, {"chapter": "第四章 危險性機械、設備及器具", "article": "98", "question": "一、延伸長度超過百分之( )以上者。", "answers": ["5"], "id": 52}, {"chapter": "第四章 危險性機械、設備及器具", "article": "98", "question": "二、斷面直徑減少百分之( )以上者。", "answers": ["10"], "id": 53}, {"chapter": "第四章 危險性機械、設備及器具", "article": "99", "question": "一、鋼索一撚間有百分之( )以上素線截斷者。", "answers": ["10"], "id": 54}, {"chapter": "第四章 危險性機械、設備及器具", "article": "99", "question": "二、直徑減少達公稱直徑百分之( )以上者。", "answers": ["7"], "id": 55}, {"chapter": "第四章 危險性機械、設備及器具", "article": "107", "question": "一、溫度保持在攝氏( )度以下。", "answers": ["40"], "id": 56}, {"chapter": "第四章 危險性機械、設備及器具", "article": "108", "question": "二、貯存周圍( )公尺內不得放置有煙火及著火性、引火性物品。", "answers": ["2"], "id": 57}, {"chapter": "第四章 危險性機械、設備及器具", "article": "108", "question": "六、容器應保持在攝氏( )度以下。", "answers": ["40"], "id": 58}, {"chapter": "第四章 危險性機械、設備及器具", "article": "108", "question": "八、通路面積以確保貯存處面積百分之( )以上為原則。", "answers": ["20"], "id": 59}, {"chapter": "第五章 車輛機械", "article": "126", "question": "雇主對於荷重在( )公噸以上之堆高機，應指派經特殊作業安全衛生教育訓練人員操作。", "answers": ["1"], "id": 60}, {"chapter": "第六章 軌道機械", "article": "131", "question": "雇主對於動力車鋼軌之每公尺重量，應依下列規定：┌────────┬───────┬───────┐│車輛重量│鋼軌每公尺重量│備註│├────────┼───────┼───────┤│未滿( )公噸│( )公斤以上│以兩軸車輛為準│├────────┼───────┼───────┤│五至未滿( )公噸│( )公斤以上││├────────┼───────┼───────┤│十至未滿十五公噸│十五公斤以上││├────────┼───────┼───────┤│十五公噸以上│二十二公斤以上││└────────┴───────┴───────┘", "answers": ["5", "9", "10", "12"], "id": 61}, {"chapter": "第六章 軌道機械", "article": "131", "question": "雇主對於動力車鋼軌之每公尺重量，應依下列規定：┌────────┬───────┬───────┐│車輛重量│鋼軌每公尺重量│備註│├────────┼───────┼───────┤│未滿五公噸│九公斤以上│以兩軸車輛為準│├────────┼───────┼───────┤│五至未滿十公噸│十二公斤以上││├────────┼───────┼───────┤│十至未滿( )公噸│( )公斤以上││├────────┼───────┼───────┤│( )公噸以上│( )公斤以上││└────────┴───────┴───────┘", "answers": ["15", "15", "15", "22"], "id": 62}, {"chapter": "第六章 軌道機械", "article": "132", "question": "三、軌道之坡度應保持在( )分之五十以下。但動力車備有自動空氣煞車之軌道得放寬至( )分之六十五以下。", "answers": ["1000", "1000"], "id": 63}, {"chapter": "第六章 軌道機械", "article": "133", "question": "雇主對於動力車軌道路基，如車輛在( )公噸以上者，其除應由礫石、碎石等構成外，並應有充分之保固，與良好排水系統。", "answers": ["5"], "id": 64}, {"chapter": "第六章 軌道機械", "article": "134", "question": "一、曲率半徑應在( )公尺以上。", "answers": ["10"], "id": 65}, {"chapter": "第六章 軌道機械", "article": "137", "question": "雇主對於隧道坑井內部裝置軌道時，其側壁與行走之車輛，應保持( )公分以上淨距。但有下列情形之一者，不在此限：", "answers": ["60"], "id": 66}, {"chapter": "第六章 軌道機械", "article": "138", "question": "一、軌道之曲率半徑應在( )公尺以上。", "answers": ["5"], "id": 67}, {"chapter": "第六章 軌道機械", "article": "138", "question": "二、傾斜應在( )分之一以下。", "answers": ["15"], "id": 68}, {"chapter": "第六章 軌道機械", "article": "138", "question": "三、鋼軌每公尺重量應在( )公斤以上。", "answers": ["6"], "id": 69}, {"chapter": "第六章 軌道機械", "article": "138", "question": "四、置直徑( )公分以上之枕木並以適當間隔配置。", "answers": ["9"], "id": 70}, {"chapter": "第六章 軌道機械", "article": "143", "question": "七、使用於傾斜度超過( )度之軌道者，應設有預防脫軌之裝置。", "answers": ["30"], "id": 71}, {"chapter": "第六章 軌道機械", "article": "145", "question": "雇主對行駛於軌道之動力車，應設置手煞車，( )公噸以上者，應增設動力煞車。", "answers": ["10"], "id": 72}, {"chapter": "第六章 軌道機械", "article": "146", "question": "雇主對於軌道車輛施予煞車制輪之壓力與制動車輪施予軌道壓力之比，在動力煞車者應為百分之( )以上，百分之( )以下；手煞車者應為百分之( )以上。", "answers": ["50", "75", "20"], "id": 73}, {"chapter": "第六章 軌道機械", "article": "150", "question": "一、車輛於上坡或水平行駛時，應保持( )公尺以上之間距，於下坡行駛時，應保持( )公尺以上之間距。", "answers": ["6", "20"], "id": 74}, {"chapter": "第七章 物料搬運與處置", "article": "155", "question": "雇主對於物料之搬運，應儘量利用機械以代替人力，凡( )公斤以上物品，以人力車輛或工具搬運為原則，( )公斤以上物品，以機動車輛或其他機械搬運為宜；運輸路線，應妥善規劃，並作標示。", "answers": ["40", "500"], "id": 75}, {"chapter": "第七章 物料搬運與處置", "article": "161", "question": "一、如作業地點高差在( )公尺以上時，應設置使從事作業之勞工能安全上下之設備。但如使用該積垛即能安全上下者，不在此限。", "answers": ["1.5"], "id": 76}, {"chapter": "第七章 物料搬運與處置", "article": "161", "question": "二、作業地點高差在( )公尺以上時，除前款規定外，並應指定專人採取下列措施：", "answers": ["2.5"], "id": 77}, {"chapter": "第七章 物料搬運與處置", "article": "162", "question": "雇主對於草袋、麻袋、塑膠袋等袋裝容器構成之積垛，高度在( )公尺以上者，應規定其積垛與積垛間下端之距離在( )公分以上。", "answers": ["2", "10"], "id": 78}, {"chapter": "第七章 物料搬運與處置", "article": "163", "question": "雇主對於高度( )公尺以上之積垛，使勞工從事拆垛作業時，應依下列規定辦理：", "answers": ["2"], "id": 79}, {"chapter": "第七章 物料搬運與處置", "article": "163", "question": "二、拆除袋裝容器構成之積垛，應使成階梯狀，除最底階外，其餘各階之高度應在( )公尺以下。", "answers": ["1.5"], "id": 80}, {"chapter": "第七章 物料搬運與處置", "article": "166", "question": "雇主對於勞工從事載貨台裝卸貨物其高差在( )公尺以上者，應提供勞工安全上下之設備。", "answers": ["1.5"], "id": 81}, {"chapter": "第七章 物料搬運與處置", "article": "167", "question": "雇主使勞工於載貨台從事單一之重量超越( )公斤以上物料裝卸時，應指定專人採取下列措施：", "answers": ["100"], "id": 82}, {"chapter": "第八章 爆炸、火災及腐蝕、洩漏之防止", "article": "170", "question": "雇主對於高煙囟及高度在( )公尺以上並作為危險物品倉庫使用之建築物，均應裝設適當避雷裝置。", "answers": ["3"], "id": 83}, {"chapter": "第八章 爆炸、火災及腐蝕、洩漏之防止", "article": "177", "question": "二、蒸氣或氣體之濃度達爆炸下限值之百分之( )以上時，應即刻使勞工退避至安全場所，並停止使用煙火及其他為點火源之虞之機具，並應加強通風。", "answers": ["30"], "id": 84}, {"chapter": "第八章 爆炸、火災及腐蝕、洩漏之防止", "article": "178", "question": "六、以表壓力每平方公分( )公斤以上之壓力輸送時，前款之連結用具應使用旋緊連接或以鉤式結合等方式，並具有不致脫落之構造。", "answers": ["2"], "id": 85}, {"chapter": "第八章 爆炸、火災及腐蝕、洩漏之防止", "article": "185-1", "question": "雇主對於常溫下具有自燃性之四氫化矽（矽甲烷）之處理，除依高壓氣體及消防相關法規規定外，應依下列規定辦理，並留存紀錄或文件( )年：", "answers": ["3"], "id": 86}, {"chapter": "第八章 爆炸、火災及腐蝕、洩漏之防止", "article": "185-2", "question": "雇主對於硝酸銨之處理，除依消防相關法規規定外，應依下列規定辦理，並留存紀錄或文件( )年：", "answers": ["3"], "id": 87}, {"chapter": "第八章 爆炸、火災及腐蝕、洩漏之防止", "article": "185-3", "question": "雇主對於有機過氧化物之處理，除依消防相關法規規定外，應依下列規定辦理，並留存紀錄或文件( )年：", "answers": ["3"], "id": 88}, {"chapter": "第八章 爆炸、火災及腐蝕、洩漏之防止", "article": "185-4", "question": "雇主對於使用熱媒油之鍋爐本體與相關設備及輸送管線系統，操作溫度在其閃火點以上時，除依鍋爐及壓力容器安全規則及消防相關法規規定外，應依下列規定辦理，並留存紀錄或文件( )年：", "answers": ["3"], "id": 89}, {"chapter": "第八章 爆炸、火災及腐蝕、洩漏之防止", "article": "190", "question": "二、保持容器之溫度於攝氏( )度以下。", "answers": ["40"], "id": 90}, {"chapter": "第八章 爆炸、火災及腐蝕、洩漏之防止", "article": "195", "question": "雇主對於化學設備或其配管存有腐蝕性之危險物或閃火點在( )℃以上之化學物質之部分，為防止爆炸、火災、腐蝕及洩漏之危險，該部分應依危險物、化學物質之種類、溫度、濃度、壓力等，使用不易腐蝕之材料製造或裝設內襯等。", "answers": ["６５"], "id": 91}, {"chapter": "第八章 爆炸、火災及腐蝕、洩漏之防止", "article": "203", "question": "雇主對於使用乙炔熔接裝置或氧乙炔熔接裝置從事金屬之熔接、熔斷或加熱作業時，應規定其產生之乙炔壓力不得超過表壓力每平方公分( )公斤以上。", "answers": ["1.3"], "id": 92}, {"chapter": "第八章 爆炸、火災及腐蝕、洩漏之防止", "article": "204", "question": "雇主對於乙炔熔接裝置之乙炔發生器，應有專用之發生器室，並以置於屋外為原則，該室之開口部分應與其他建築物保持( )公尺以上之距離；如置於屋內，該室之上方不得有樓層構造，並應遠離明火或有火花發生之虞之場所。", "answers": ["1.5"], "id": 93}, {"chapter": "第八章 爆炸、火災及腐蝕、洩漏之防止", "article": "205", "question": "三、應設置突出於屋頂上之排氣管，其截面積應為地板面積之( )分之一以上，且使排氣良好，並與出入口或其他類似開口保持( )公尺以上之距離。", "answers": ["16", "1.5"], "id": 94}, {"chapter": "第八章 爆炸、火災及腐蝕、洩漏之防止", "article": "207", "question": "雇主對於產生之乙炔在表壓力每平方公分○．○( )公斤以上者，應依下列規定辦理：", "answers": ["7"], "id": 95}, {"chapter": "第八章 爆炸、火災及腐蝕、洩漏之防止", "article": "207", "question": "一、氣體內徑未滿( )公分者，應以厚度二．○公厘以上之鋼板（管）製造；內徑在( )公分以上，未滿( )公分者，應以( )公厘以上之鋼板（管）製造；內徑在一百二十公分以上，未滿二百公分者，應以三．五公厘以上之鋼板（管）製造；內徑在二百公分以上者，應以五．○公厘以上之鋼板（管）製造。", "answers": ["60", "60", "120", "2.5"], "id": 96}, {"chapter": "第八章 爆炸、火災及腐蝕、洩漏之防止", "article": "207", "question": "一、氣體內徑未滿六十公分者，應以厚度二．○公厘以上之鋼板（管）製造；內徑在六十公分以上，未滿一百二十公分者，應以二．五公厘以上之鋼板（管）製造；內徑在( )公分以上，未滿( )公分者，應以( )公厘以上之鋼板（管）製造；內徑在( )公分以上者，應以五．○公厘以上之鋼板（管）製造。", "answers": ["120", "200", "3.5", "200"], "id": 97}, {"chapter": "第八章 爆炸、火災及腐蝕、洩漏之防止", "article": "207", "question": "四、氣槽、清淨器、配管等之與乙炔接觸之部分，不得使用銅或含銅百分之( )以上銅合金製造者。", "answers": ["70"], "id": 98}, {"chapter": "第八章 爆炸、火災及腐蝕、洩漏之防止", "article": "208", "question": "一、主要部分應以厚度( )公厘以上之鋼板製造，其構造應能耐內部爆炸。", "answers": ["2"], "id": 99}, {"chapter": "第八章 爆炸、火災及腐蝕、洩漏之防止", "article": "208", "question": "三、有效水柱應為( )公厘以上，並具有便於檢查水位之構造。", "answers": ["25"], "id": 100}, {"chapter": "第八章 爆炸、火災及腐蝕、洩漏之防止", "article": "210", "question": "雇主對於氣體集合熔接裝置之設置，應選擇於距離用火設備( )公尺以上之場所，除供移動使用者外，並應設置於專用氣體裝置室內，其牆壁應與該裝置保持適當距離，以供該裝置之操作或氣體容器之更換。", "answers": ["5"], "id": 101}, {"chapter": "第八章 爆炸、火災及腐蝕、洩漏之防止", "article": "213", "question": "雇主對於使用溶解乙炔之氣體集合熔接裝置之配管及其附屬器具，不得使用銅質及含銅百分之( )以上之銅合金製品。", "answers": ["70"], "id": 102}, {"chapter": "第八章 爆炸、火災及腐蝕、洩漏之防止", "article": "214", "question": "三、距離乙炔熔接裝置之發生器室( )公尺、距離乙炔發生器及氣體集合裝置( )公尺範圍內，應禁止吸菸、使用煙火、或從事有發生火花之虞之作業，並加標示。", "answers": ["3", "5"], "id": 103}, {"chapter": "第八章 爆炸、火災及腐蝕、洩漏之防止", "article": "219", "question": "（一）使用電氣雷管時，應自發爆器卸下發爆母線、短結其端部、採取無法再點火之措施、並經( )分鐘以上之時間，確認無危險之虞後，始得接近火藥類之充填地點。", "answers": ["5"], "id": 104}, {"chapter": "第八章 爆炸、火災及腐蝕、洩漏之防止", "article": "219", "question": "（二）使用電氣雷管以外者，點火後應經( )分鐘以上之時間，並確認無危險之虞後，始得接近火藥類之充填地點。", "answers": ["15"], "id": 105}, {"chapter": "第九章 墜落、飛落災害防止", "article": "224", "question": "雇主對於高度在( )公尺以上之工作場所邊緣及開口部分，勞工有遭受墜落危險之虞者，應設有適當強度之護欄、護蓋等防護設備。", "answers": ["2"], "id": 106}, {"chapter": "第九章 墜落、飛落災害防止", "article": "225", "question": "雇主對於在高度( )公尺以上之處所進行作業，勞工有墜落之虞者，應以架設施工架或其他方法設置工作台。但工作台之邊緣及開口部分等，不在此限。", "answers": ["2"], "id": 107}, {"chapter": "第九章 墜落、飛落災害防止", "article": "226", "question": "雇主對於高度在( )公尺以上之作業場所，有遇強風、大雨等惡劣氣候致勞工有墜落危險時，應使勞工停止作業。", "answers": ["2"], "id": 108}, {"chapter": "第九章 墜落、飛落災害防止", "article": "227", "question": "一、規劃安全通道，於屋架、雨遮或天花板支架上設置適當強度且寬度在( )公分以上之踏板。", "answers": ["30"], "id": 109}, {"chapter": "第九章 墜落、飛落災害防止", "article": "227-1", "question": "一、於邊緣及屋頂突出物頂板周圍，設置高度( )公分以上之女兒牆或適當強度欄杆。", "answers": ["90"], "id": 110}, {"chapter": "第九章 墜落、飛落災害防止", "article": "227-1", "question": "二、於易踏穿材料構築之屋頂，應於屋頂頂面設置適當強度且寬度在( )公分以上通道，並於屋頂採光範圍下方裝設堅固格柵。", "answers": ["30"], "id": 111}, {"chapter": "第九章 墜落、飛落災害防止", "article": "228", "question": "雇主對勞工於高差超過( )公尺以上之場所作業時，應設置能使勞工安全上下之設備。", "answers": ["1.5"], "id": 112}, {"chapter": "第九章 墜落、飛落災害防止", "article": "229", "question": "三、寬度應在( )公分以上。", "answers": ["30"], "id": 113}, {"chapter": "第九章 墜落、飛落災害防止", "article": "230", "question": "三、梯腳與地面之角度應在( )度以內，且兩梯腳間有金屬等硬質繫材扣牢，腳部有防滑絕緣腳座套。", "answers": ["75"], "id": 114}, {"chapter": "第九章 墜落、飛落災害防止", "article": "231", "question": "三、以一梯連接另一梯增加其長度時，該二梯至少應疊接( )公尺以上，並紮結牢固。", "answers": ["1.5"], "id": 115}, {"chapter": "第九章 墜落、飛落災害防止", "article": "237", "question": "雇主對於自高度在( )公尺以上之場所投下物體有危害勞工之虞時，應設置適當之滑槽、承受設備，並指派監視人員。", "answers": ["3"], "id": 116}, {"chapter": "第十章 電氣危害之防止", "article": "243", "question": "一、使用對地電壓在( )伏特以上移動式或攜帶式電動機具。", "answers": ["150"], "id": 117}, {"chapter": "第十章 電氣危害之防止", "article": "244", "question": "一、連接於非接地方式電路（該電動機具電源側電路所設置之絕緣變壓器之二次側電壓在( )伏特以下，且該絕緣變壓器之負荷側電路不可接地者）中使用之電動機具。", "answers": ["300"], "id": 118}, {"chapter": "第十章 電氣危害之防止", "article": "249", "question": "雇主對於良導體機器設備內之檢修工作所用之手提式照明燈，其使用電壓不得超過( )伏特，且導線須為耐磨損及有良好絕緣，並不得有接頭。", "answers": ["24"], "id": 119}, {"chapter": "第十章 電氣危害之防止", "article": "259", "question": "雇主使勞工於接近高壓電路或高壓電路支持物從事敷設、檢查、修理、油漆等作業時，為防止勞工接觸高壓電路引起感電之危險，在距離頭上、身側及腳下( )公分以內之高壓電路者，應在該電路設置絕緣用防護裝備。但已使該作業勞工戴用絕緣用防護具而無感電之虞者，不在此限。", "answers": ["60"], "id": 120}, {"chapter": "第十章 電氣危害之防止", "article": "260", "question": "一、使勞工使用活線作業用器具，並對勞工身體或其使用中之金屬工具、材料等導電體，應保持下表所定接近界限距離。┌─────────────────┬──────────┐│充電電路之使用電壓（( )伏特）│接近界限距離（公分）│├─────────────────┼──────────┤│二二以下│二○│├─────────────────┼──────────┤│超過二二，三三以下│三○│├─────────────────┼──────────┤│超過三三，六六以下│五○│├─────────────────┼──────────┤│超過六六，七七以下│六○│├─────────────────┼──────────┤│超過七七，一一○以下│九○│├─────────────────┼──────────┤│超過一一○，一五四以下│一二○│├─────────────────┼──────────┤│超過一五四，一八七以下│一四○│├─────────────────┼──────────┤│超過一八七，二二○以下│一六○│├─────────────────┼──────────┤│超過二二○，三四五以下│二○○│├─────────────────┼──────────┤│超過三四五│三○○│└─────────────────┴──────────┘", "answers": ["1000"], "id": 121}, {"chapter": "第十章 電氣危害之防止", "article": "264", "question": "一、低壓：( )伏特以下供電，且契約容量達五十瓩以上之工廠或供公眾使用之建築物，應置初級電氣技術人員。", "answers": ["600"], "id": 122}, {"chapter": "第十章 電氣危害之防止", "article": "264", "question": "二、高壓：超過( )伏特至( )伏特供電之用電場所，應置中級電氣技術人員。", "answers": ["600", "22800"], "id": 123}, {"chapter": "第十章 電氣危害之防止", "article": "264", "question": "三、特高壓：超過( )伏特供電之用電場所，應置高級電氣技術人員。", "answers": ["22800"], "id": 124}, {"chapter": "第十章 電氣危害之防止", "article": "268", "question": "雇主對於( )伏特以下之電氣設備前方，至少應有( )公分以上之水平工作空間。但於低壓帶電體前方，可能有檢修、調整、維護之活線作業時，不得低於下表規定：┌────────┬───────────┐││最小工作空間（公分）││├───────────┤│對地電壓（伏特）│工作環境││├───┬───┬───┤││甲│乙│丙│├────────┼───┼───┼───┤│○至一五○│九○│九○│九○│├────────┼───┼───┼───┤│一五一至六○○│九○│一○五│一二○│└────────┴───┴───┴───┘", "answers": ["600", "80"], "id": 125}, {"chapter": "第十章 電氣危害之防止", "article": "269", "question": "雇主對於( )伏特以上之電氣設備，如配電盤、控制盤、開關、斷路器、電動機操作器、電驛及其他類似設備之前方工作空間，不得低於下表規定：┌───────────┬───────────┐││最小工作空間（公分）││├───────────┤│對地電壓（伏特）│工作環境││├───┬───┬───┤││甲│乙│丙│├───────────┼───┼───┼───┤│六○一至二五○○│九○│一二○│一五○│├───────────┼───┼───┼───┤│二五○一至九○○○│一二○│一五○│一八○│├───────────┼───┼───┼───┤│九○○一至二五○○○│一五○│一八○│二七○│├───────────┼───┼───┼───┤│二五○○一至七五○○○│一八○│二四○│三○○│├───────────┼───┼───┼───┤│七五○○一以上│二四○│三○○│三六○│└───────────┴───┴───┴───┘", "answers": ["600"], "id": 126}, {"chapter": "第十章 電氣危害之防止", "article": "272", "question": "雇主對於絕緣用防護裝備、防護具、活線作業用工具等，應每( )個月檢驗其性能一次，工作人員應於每次使用前自行檢點，不合格者應予更換。", "answers": ["6"], "id": 127}, {"chapter": "第十一章 防護具", "article": "277-1", "question": "雇主使勞工使用呼吸防護具時，應指派專人採取下列呼吸防護措施，作成執行紀錄，並留存( )年：", "answers": ["3"], "id": 128}, {"chapter": "第十一章 防護具", "article": "277-1", "question": "前項呼吸防護措施，事業單位勞工人數達( )人以上者，雇主應依中央主管機關公告之相關指引，訂定呼吸防護計畫，並據以執行；於勞工人數未滿( )人者，得以執行紀錄或文件代替。", "answers": ["200", "200"], "id": 129}, {"chapter": "第十一章 防護具", "article": "281", "question": "雇主對於在高度( )公尺以上之高處作業，勞工有墜落之虞者，應使勞工確實使用安全帶、安全帽及其他必要之防護具，但經雇主採安全網等措施者，不在此限。", "answers": ["2"], "id": 130}, {"chapter": "第十一章 防護具", "article": "281", "question": "前項安全帶之使用，應視作業特性，依國家標準規定選用適當型式，對於鋼構懸臂突出物、斜籬、( )公尺以上未設護籠等保護裝置之垂直固定梯、局限空間、屋頂或施工架組拆、工作台組拆、管線維修作業等高處或傾斜面移動，應採用符合國家標準CNS14253-1同等以上規定之全身背負式安全帶及捲揚式防墜器。", "answers": ["2"], "id": 131}, {"chapter": "第十一章 防護具", "article": "286-3", "question": "事業單位從事外送作業勞工人數在( )人以上，雇主應依中央主管機關發布之相關指引，訂定外送作業危害防止計畫，並據以執行；於勞工人數未滿( )人者，得以執行紀錄或文件代替。", "answers": ["30", "30"], "id": 132}, {"chapter": "第十一章 防護具", "article": "286-3", "question": "前項所定執行紀錄或文件，應留存( )年。", "answers": ["3"], "id": 133}, {"chapter": "第十二章 衛生", "article": "292", "question": "二、勞工暴露於有害氣體、蒸氣、粉塵等之作業時，其空氣中濃度超過( )小時日時量平均容許濃度、短時間時量平均容許濃度或最高容許濃度者，應改善其作業方法、縮短工作時間或採取其他保護措施。", "answers": ["8"], "id": 134}, {"chapter": "第十二章 衛生", "article": "297-1", "question": "前二項之預防措施，應依作業環境特性，訂定實施計畫及將執行紀錄留存( )年，於僱用勞工人數在( )人以下之事業單位，得以執行紀錄或文件代替。", "answers": ["3", "30"], "id": 135}, {"chapter": "第十二章 衛生", "article": "297-2", "question": "一、指定專責單位或專人負責接受報告、調查、處理、追蹤及紀錄等事宜，相關紀錄應留存( )年。", "answers": ["3"], "id": 136}, {"chapter": "第十二章 衛生", "article": "299", "question": "四、氧氣濃度未達百分之( )之場所。", "answers": ["18"], "id": 137}, {"chapter": "第十二章 衛生", "article": "300", "question": "一、勞工工作場所因機械設備所發生之聲音超過( )分貝時，雇主應採取工程控制、減少勞工噪音暴露時間，使勞工噪音暴露工作日( )小時日時量平均不超過（一）表列之規定值或相當之劑量值，且任何時間不得暴露於峰值超過( )分貝之衝擊性噪音或( )分貝之連續性噪音；對於勞工八小時日時量平均音壓級超過八十五分貝或暴露劑量超過百分之五十時，雇主應使勞工戴用有效之耳塞、耳罩等防音防護具。", "answers": ["90", "8", "140", "115"], "id": 138}, {"chapter": "第十二章 衛生", "article": "300", "question": "一、勞工工作場所因機械設備所發生之聲音超過九十分貝時，雇主應採取工程控制、減少勞工噪音暴露時間，使勞工噪音暴露工作日八小時日時量平均不超過（一）表列之規定值或相當之劑量值，且任何時間不得暴露於峰值超過一百四十分貝之衝擊性噪音或一百十五分貝之連續性噪音；對於勞工( )小時日時量平均音壓級超過( )分貝或暴露劑量超過百分之( )時，雇主應使勞工戴用有效之耳塞、耳罩等防音防護具。", "answers": ["8", "85", "50"], "id": 139}, {"chapter": "第十二章 衛生", "article": "300", "question": "（一）勞工暴露之噪音音壓級及其工作日容許暴露時間如下列對照表：┌───────────────┬───────────┐│工作日容許暴露時間（小時）│Ａ權噪音音壓級（dBA）│├───────────────┼───────────┤│八│九十│├───────────────┼───────────┤│六│九十二│├───────────────┼───────────┤│四│九十五│├───────────────┼───────────┤│三│九十七│├───────────────┼───────────┤│二│一百│├───────────────┼───────────┤│一│一百零五│├───────────────┼───────────┤│( )分之一│一百一十│├───────────────┼───────────┤│( )分之一│一百一十五│└───────────────┴───────────┘", "answers": ["2", "4"], "id": 140}, {"chapter": "第十二章 衛生", "article": "300", "question": "（三）測定勞工( )小時日時量平均音壓級時，應將( )分貝以上之噪音以增加( )分貝降低容許暴露時間一半之方式納入計算。", "answers": ["8", "80", "5"], "id": 141}, {"chapter": "第十二章 衛生", "article": "300", "question": "四、噪音超過( )分貝之工作場所，應標示並公告噪音危害之預防事項，使勞工周知。", "answers": ["90"], "id": 142}, {"chapter": "第十二章 衛生", "article": "300-1", "question": "雇主對於勞工( )小時日時量平均音壓級超過( )分貝或暴露劑量超過百分之( )之工作場所，應採取下列聽力保護措施，作成執行紀錄並留存( )年：", "answers": ["8", "85", "50", "3"], "id": 143}, {"chapter": "第十二章 衛生", "article": "300-1", "question": "前項聽力保護措施，事業單位勞工人數達( )人以上者，雇主應依作業環境特性，訂定聽力保護計畫據以執行；於勞工人數未滿( )人者，得以執行紀錄或文件代替。", "answers": ["100", "100"], "id": 144}, {"chapter": "第十二章 衛生", "article": "301", "question": "一、垂直振動( )分之一八音度頻帶中心頻率（單位為赫、HZ）之加速度（單位為每平方秒公尺、M／S2），不得超過表一規定之容許時間。", "answers": ["3"], "id": 145}, {"chapter": "第十二章 衛生", "article": "301", "question": "二、水平振動( )分之一八音度頻帶中心頻率之加速度，不得超過表二規定之容許時間。", "answers": ["3"], "id": 146}, {"chapter": "第十二章 衛生", "article": "302", "question": "雇主僱用勞工從事局部振動作業，應使勞工使用防振把手等之防振設備外，並應使勞工每日振動暴露時間不超過下表規定之時間：局部振動每日容許暴露時間表┌────────────┬─────────────────┐│每日容許暴露時間│水平及垂直各方向局部振動│││最大加速度值公尺／平方秒（m／s2）│├────────────┼─────────────────┤│( )小時以上，未滿( )小時│4│││││( )小時以上，未滿( )小時│6│││││一小時以上，未滿二小時│8│││││未滿一小時│12│└────────────┴─────────────────┘", "answers": ["4", "8", "2", "4"], "id": 147}, {"chapter": "第十二章 衛生", "article": "302", "question": "雇主僱用勞工從事局部振動作業，應使勞工使用防振把手等之防振設備外，並應使勞工每日振動暴露時間不超過下表規定之時間：局部振動每日容許暴露時間表┌────────────┬─────────────────┐│每日容許暴露時間│水平及垂直各方向局部振動│││最大加速度值公尺／平方秒（m／s2）│├────────────┼─────────────────┤│四小時以上，未滿八小時│4│││││二小時以上，未滿四小時│6│││││( )小時以上，未滿( )小時│8│││││未滿( )小時│12│└────────────┴─────────────────┘", "answers": ["1", "2", "1"], "id": 148}, {"chapter": "第十二章 衛生", "article": "306", "question": "人工濕潤工作場所濕球溫度超過攝氏( )度，或濕球與乾球溫度相差攝氏( )度以下時，應立即停止人工濕潤。", "answers": ["27", "1.4"], "id": 149}, {"chapter": "第十二章 衛生", "article": "308", "question": "雇主對坑內之溫度，應保持在攝氏( )度以下；溫度在攝氏( )度以上時，應使勞工停止作業。但已採取防止高溫危害人體之措施、從事救護或防止危害之搶救作業者，不在此限。", "answers": ["37", "37"], "id": 150}, {"chapter": "第十二章 衛生", "article": "309", "question": "雇主對於勞工經常作業之室內作業場所，除設備及自地面算起高度超過( )公尺以上之空間不計外，每一勞工原則上應有( )立方公尺以上之空間。", "answers": ["4", "10"], "id": 151}, {"chapter": "第十二章 衛生", "article": "311", "question": "雇主對於勞工經常作業之室內作業場所，其窗戶及其他開口部分等可直接與大氣相通之開口部分面積，應為地板面積之( )分之一以上。但設置具有充分換氣能力之機械通風設備者，不在此限。", "answers": ["20"], "id": 152}, {"chapter": "第十二章 衛生", "article": "311", "question": "雇主對於前項室內作業場所之氣溫在攝氏( )度以下換氣時，不得使勞工暴露於每秒( )公尺以上之氣流中。", "answers": ["10", "1"], "id": 153}, {"chapter": "第十二章 衛生", "article": "313", "question": "四、各工作場所之窗面面積比率不得小於室內地面面積( )分之一。但採用人工照明，照度符合第六款規定者，不在此限。", "answers": ["10"], "id": 154}, {"chapter": "第十二章 衛生", "article": "314", "question": "四、高度( )公尺以上之勞工作業場所。", "answers": ["2"], "id": 155}, {"chapter": "第十二章 衛生", "article": "318", "question": "一、刺激物、腐蝕性物質或毒性物質污染之工作場所，每( )人應設置一個冷熱水沖淋設備。", "answers": ["15"], "id": 156}, {"chapter": "第十二章 衛生", "article": "318", "question": "二、刺激物、腐蝕性物質或毒性物質污染之工作場所，每( )人應設置一個冷熱水盥洗設備。", "answers": ["5"], "id": 157}, {"chapter": "第十二章 衛生", "article": "319", "question": "二、男用廁所之大便器數目，以同時作業男工每( )人以內設置一個以上為原則，最少不得低於( )人一個。", "answers": ["25", "60"], "id": 158}, {"chapter": "第十二章 衛生", "article": "319", "question": "三、男用廁所之小便器數目，應以同時作業男工每( )人以內設置一個以上為原則，最少不得低於( )人一個。", "answers": ["15", "30"], "id": 159}, {"chapter": "第十二章 衛生", "article": "319", "question": "四、女用廁所之大便器數目，應以同時作業女工每( )人以內設置一個以上為原則，最少不得低於( )人一個。", "answers": ["15", "20"], "id": 160}, {"chapter": "第十二章 衛生", "article": "319", "question": "十、廁所及便器不得與工作場所直接通連，廁所與廚房及食堂應距離( )公尺以上。但衛生沖水式廁所不在此限。", "answers": ["30"], "id": 161}, {"chapter": "第十二章 衛生", "article": "322", "question": "二、餐廳面積，應以同時進餐之人數每人( )平方公尺以上為原則。", "answers": ["1"], "id": 162}, {"chapter": "第十二章 衛生", "article": "322", "question": "五、通風窗之面積不得少於總面積百分之( )。", "answers": ["12"], "id": 163}, {"chapter": "第十二章之一 勞工身心健康保護措施", "article": "324-1", "question": "雇主使勞工從事重複性之作業，為避免勞工因姿勢不良、過度施力及作業頻率過高等原因，促發肌肉骨骼疾病，應採取下列危害預防措施，作成執行紀錄並留存( )年：", "answers": ["3"], "id": 164}, {"chapter": "第十二章之一 勞工身心健康保護措施", "article": "324-1", "question": "前項危害預防措施，事業單位勞工人數達( )人以上者，雇主應依作業特性及風險，參照中央主管機關公告之相關指引，訂定人因性危害預防計畫，並據以執行；於勞工人數未滿( )人者，得以執行紀錄或文件代替。", "answers": ["100", "100"], "id": 165}, {"chapter": "第十二章之一 勞工身心健康保護措施", "article": "324-2", "question": "雇主使勞工從事輪班、夜間工作、長時間工作等作業，為避免勞工因異常工作負荷促發疾病，應採取下列疾病預防措施，作成執行紀錄並留存( )年：", "answers": ["3"], "id": 166}, {"chapter": "第十二章之一 勞工身心健康保護措施", "article": "324-3", "question": "雇主為預防勞工於執行職務，因他人行為致遭受身體或精神上不法侵害，應採取下列暴力預防措施，並留存紀錄或文件( )年：", "answers": ["3"], "id": 167}, {"chapter": "第十二章之一 勞工身心健康保護措施", "article": "324-3", "question": "前項暴力預防措施，事業單位勞工人數達( )人以上者，雇主應依勞工執行職務之風險特性，參照中央主管機關公告之相關指引，訂定執行職務遭受不法侵害預防計畫，並據以執行；於勞工人數未達( )人者，得以執行紀錄或文件代替。", "answers": ["100", "100"], "id": 168}];
+    const CHAPTER_ORDER = ["第一章 總則", "第二章 工作場所及通路", "第三章 機械災害之防止", "第四章 危險性機械、設備及器具", "第五章 車輛機械", "第六章 軌道機械", "第七章 物料搬運與處置", "第八章 爆炸、火災及腐蝕、洩漏之防止", "第九章 墜落、飛落災害防止", "第十章 電氣危害之防止", "第十一章 防護具", "第十二章 衛生", "第十二章之一 勞工身心健康保護措施"];
+    const chapterOf = q => q.chapter;
+    const MATCH = [["第一章 總則", "特高壓", "超過 22,800 V"], ["第一章 總則", "高壓", "超過 600 V 至 22,800 V"], ["第一章 總則", "低壓", "600 V 以下"], ["第一章 總則", "局限空間", "無法以自然通風維持清淨空氣之空間"], ["第二章 工作場所及通路", "主要人行道寬度", "不得小於 1 m"], ["第二章 工作場所及通路", "機械間通道", "不得小於 80 cm"], ["第二章 工作場所及通路", "架設通道傾斜", "30 度以下"], ["第二章 工作場所及通路", "通道設踏條", "傾斜超過 15 度"], ["第二章 工作場所及通路", "固定梯頂端突出", "60 cm 以上"], ["第二章 工作場所及通路", "固定梯踏條與牆淨距", "16.5 cm 以上"], ["第二章 工作場所及通路", "局限空間進入紀錄", "保存 3 年"], ["第三章 機械災害之防止", "原動機、帶輪等危害部分", "護罩、護圍"], ["第三章 機械災害之防止", "掃除、上油、修理", "停機並上鎖、掛牌"], ["第八章 爆炸、火災及腐蝕、洩漏之防止", "可燃性氣體達 LEL 30%", "勞工退避、停止點火源"], ["第八章 爆炸、火災及腐蝕、洩漏之防止", "濃度測定時機", "每日作業前及必要時"], ["第十章 電氣危害之防止", "漏電斷路器", "對地 150 V 以上移動式電動機具"], ["第十章 電氣危害之防止", "停電作業開關", "上鎖或標示禁止送電"], ["第十章 電氣危害之防止", "殘留電荷", "確實放電"], ["第十章 電氣危害之防止", "確認停電", "檢電器具＋短路接地"], ["第九章 墜落、飛落災害防止", "邊緣及開口護欄", "高度 2 m 以上"], ["第九章 墜落、飛落災害防止", "上下設備", "高差超過 1.5 m"], ["第九章 墜落、飛落災害防止", "易踏穿屋頂踏板", "寬 30 cm 以上"], ["第九章 墜落、飛落災害防止", "合梯角度", "75 度以內"], ["第九章 墜落、飛落災害防止", "梯子接長重疊", "1.5 m 以上"], ["第九章 墜落、飛落災害防止", "投下物體", "3 m 以上設滑槽、監視人員"], ["第十一章 防護具", "高處作業 2 m 以上", "安全帶、安全帽"], ["第十一章 防護具", "個人防護具", "個人專用、清潔消毒"], ["第十一章 防護具", "依危害性設置", "職業災害搶救器材"], ["第十二章 衛生", "每人室內空間", "10 m³ 以上"], ["第十二章 衛生", "不計入空間", "地面起 4 m 以上"], ["第十二章 衛生", "自然換氣開口", "地板面積 1/20 以上"], ["第十二章之一 勞工身心健康保護措施", "人因性危害預防計畫", "100 人以上"], ["第十二章之一 勞工身心健康保護措施", "重複性作業", "肌肉骨骼疾病"], ["第十二章之一 勞工身心健康保護措施", "輪班、夜間、長時間", "異常工作負荷"], ["第十二章之一 勞工身心健康保護措施", "他人行為致傷害", "職場不法侵害"]];
+    const STORAGE_KEY = "osh-facility-exam-v1";
+    let state = loadState();
+    let activeIds = QUESTIONS.map(q => q.id);
+    let current = 0;
+    let appBound = false;
+
+    // 清掉已刪除題目（重複題）的舊作答紀錄，避免統計數字偏差
+    (function pruneState() {
+      const valid = new Set(QUESTIONS.map(q => String(q.id)));
+      ["answers", "results"].forEach(key => {
+        Object.keys(state[key] || {}).forEach(id => {
+          if (!valid.has(String(id))) delete state[key][id];
+        });
+      });
+    })();
+
+    function todayIso() {
+      const now = new Date();
+      const local = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
+      return local.toISOString().slice(0, 10);
+    }
+
+    function normalize(v) {
+      return String(v || "")
+        .trim()
+        .replace(/\s+/g, "")
+        .replace(/：/g, ":")
+        .replace(/／/g, "/")
+        .replace(/．/g, ".")
+        .replace(/[０-９]/g, d => String.fromCharCode(d.charCodeAt(0) - 65248));
+    }
+
+    function loadState() {
+      try {
+        const s = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (s && typeof s === "object") {
+          return { answers: s.answers || {}, results: s.results || {}, unlocked: !!s.unlocked };
+        }
+      } catch {}
+      return { answers: {}, results: {}, unlocked: false };
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch {}
+    }
+
+    function isExpired() {
+      return todayIso() > CONFIG.expiryDate;
+    }
+
+    function boot() {
+      if (isExpired()) {
+        showLocked(`使用期限已到期：${CONFIG.expiryDate}`, false);
+        return;
+      }
+      if (CONFIG.requireAccessCode && !state.unlocked) {
+        showLocked(`請輸入授權碼。使用期限：${CONFIG.expiryDate}`, true);
+        return;
+      }
+      document.getElementById("locked").classList.add("hidden");
+      document.getElementById("app").classList.remove("hidden");
+      if (!appBound) {
+        bind();
+        appBound = true;
+      }
+      rebuildActiveIds();
+      render();
+    }
+
+    function showLocked(message, allowUnlock) {
+      document.getElementById("lockMessage").textContent = message;
+      document.getElementById("accessCode").classList.toggle("hidden", !allowUnlock);
+      document.getElementById("unlockBtn").classList.toggle("hidden", !allowUnlock);
+      document.getElementById("locked").classList.remove("hidden");
+      document.getElementById("app").classList.add("hidden");
+    }
+
+    // 授權碼按鈕在鎖定畫面就要能用，所以獨立綁定，不放在 bind() 裡
+    function tryUnlock() {
+      if (document.getElementById("accessCode").value.trim() === CONFIG.accessCode) {
+        state.unlocked = true;
+        saveState();
+        boot();
+      } else {
+        document.getElementById("lockMessage").textContent = "授權碼不正確。";
+      }
+    }
+    document.getElementById("unlockBtn").onclick = tryUnlock;
+    document.getElementById("accessCode").addEventListener("keydown", e => {
+      if (e.key === "Enter") tryUnlock();
+    });
+
+    function bind() {
+      document.getElementById("prevBtn").onclick = () => { current = Math.max(0, current - 1); render(); };
+      document.getElementById("nextBtn").onclick = () => { current = Math.min(activeIds.length - 1, current + 1); render(); };
+      document.getElementById("gradeBtn").onclick = gradeCurrent;
+      document.getElementById("showBtn").onclick = showAnswers;
+      document.getElementById("resetBtn").onclick = resetAll;
+      document.getElementById("mode").onchange = () => { current = 0; rebuildActiveIds(); render(); };
+      const sel = document.getElementById("chapter");
+      sel.innerHTML = '<option value="all">全部章節</option>' + CHAPTER_ORDER.filter(c => QUESTIONS.some(q => q.chapter === c)).map(c => `<option value="${c}">${c}（${QUESTIONS.filter(q => chapterOf(q) === c).length}）</option>`).join("");
+      sel.onchange = () => { current = 0; rebuildActiveIds(); render(); if (view === "match") renderMatch(); };
+      document.getElementById("tabFill").onclick = () => setView("fill");
+      document.getElementById("tabMatch").onclick = () => setView("match");
+      document.getElementById("matchNext").onclick = renderMatch;
+      document.getElementById("order").onchange = () => { current = 0; rebuildActiveIds(); render(); };
+    }
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function rebuildActiveIds() {
+      const mode = document.getElementById("mode").value;
+      const chap = document.getElementById("chapter").value;
+      activeIds = QUESTIONS.filter(q => {
+        if (chap !== "all" && chapterOf(q) !== chap) return false;
+        const result = state.results[q.id];
+        if (mode === "wrong") return result && result.correct < q.answers.length;
+        if (mode === "unanswered") return !result;
+        return true;
+      }).map(q => q.id);
+      if (document.getElementById("order").value === "shuffle") {
+        activeIds = shuffle(activeIds);
+      }
+      if (activeIds.length === 0) activeIds = QUESTIONS.filter(q => chap === "all" || chapterOf(q) === chap).map(q => q.id);
+      current = Math.min(current, activeIds.length - 1);
+    }
+
+    function currentQuestion() {
+      return QUESTIONS.find(q => q.id === activeIds[current]);
+    }
+
+    function render() {
+      const q = currentQuestion();
+      document.getElementById("chapTag").textContent = chapterOf(q);
+      document.getElementById("counter").textContent = `第 ${current + 1} / ${activeIds.length} 題`;
+      document.getElementById("slotCount").textContent = `${q.answers.length} 個填空`;
+      document.getElementById("sourceRow").textContent = `第 ${q.article} 條`;
+      document.getElementById("question").textContent = q.question;
+      const saved = state.answers[q.id] || [];
+      const result = state.results[q.id];
+      const answers = document.getElementById("answers");
+      answers.innerHTML = "";
+      q.answers.forEach((_, i) => {
+        const row = document.createElement("div");
+        row.className = "answer-row";
+        if (result) row.classList.add(result.items[i] ? "correct" : "wrong");
+        const label = document.createElement("label");
+        label.textContent = i + 1;
+        const input = document.createElement("input");
+        // 用 text 而非 decimal：部分答案含「:」「/」（如 2:3、1/2），iOS 數字鍵盤打不出來
+        input.type = "text";
+        input.inputMode = "decimal";
+        input.autocomplete = "off";
+        input.autocapitalize = "off";
+        input.spellcheck = false;
+        input.value = saved[i] || "";
+        input.placeholder = "輸入答案";
+        input.oninput = () => {
+          state.answers[q.id] = [...document.querySelectorAll(".answer-row input")].map(el => el.value);
+          delete state.results[q.id];
+          saveState();
+          renderStats();
+        };
+        input.onkeydown = e => {
+          if (e.key !== "Enter") return;
+          const inputs = [...document.querySelectorAll(".answer-row input")];
+          const idx = inputs.indexOf(input);
+          if (idx < inputs.length - 1) inputs[idx + 1].focus();
+          else gradeCurrent();
+        };
+        row.append(label, input);
+        answers.appendChild(row);
+        if (result && !result.items[i]) {
+          const ra = document.createElement("div");
+          ra.className = "right-ans";
+          ra.textContent = `正確答案：${q.answers[i]}`;
+          answers.appendChild(ra);
+        }
+      });
+      document.getElementById("fillPanel").classList.toggle("wrong-q", !!result && result.correct < q.answers.length);
+      renderFeedback(q, result);
+      renderStats();
+      document.getElementById("prevBtn").disabled = current === 0;
+      document.getElementById("nextBtn").disabled = current === activeIds.length - 1;
+    }
+
+    function renderFeedback(q, result) {
+      const box = document.getElementById("feedback");
+      box.className = "feedback";
+      if (!result) {
+        box.textContent = "填完後按「判分」。";
+        return;
+      }
+      if (result.correct === q.answers.length) {
+        box.classList.add("ok");
+        box.textContent = `全對，得到 ${result.correct} 分。`;
+      } else {
+        box.classList.add("bad");
+        box.textContent = `答對 ${result.correct} / ${q.answers.length}。正確答案：${q.answers.join("、")}`;
+      }
+    }
+
+    function renderStats() {
+      let answered = 0;
+      let correct = 0;
+      let wrong = 0;
+      let total = 0;
+      QUESTIONS.forEach(q => {
+        total += q.answers.length;
+        const r = state.results[q.id];
+        if (r) {
+          answered += 1;
+          correct += r.correct;
+          wrong += r.total - r.correct;
+        }
+      });
+      document.getElementById("scorePill").textContent = `${correct} / ${total}`;
+      document.getElementById("answeredStat").textContent = answered;
+      document.getElementById("correctStat").textContent = correct;
+      document.getElementById("wrongStat").textContent = wrong;
+      document.getElementById("progressBar").style.width = `${Math.round((answered / QUESTIONS.length) * 100)}%`;
+    }
+
+    function gradeCurrent() {
+      const q = currentQuestion();
+      const user = [...document.querySelectorAll(".answer-row input")].map(el => el.value);
+      const items = q.answers.map((answer, i) => normalize(user[i]) === normalize(answer));
+      state.answers[q.id] = user;
+      state.results[q.id] = {
+        items,
+        correct: items.filter(Boolean).length,
+        total: q.answers.length
+      };
+      saveState();
+      render();
+    }
+
+    function showAnswers() {
+      const q = currentQuestion();
+      [...document.querySelectorAll(".answer-row input")].forEach((input, i) => {
+        input.value = q.answers[i];
+      });
+      state.answers[q.id] = [...q.answers];
+      saveState();
+    }
+
+    function resetAll() {
+      if (!confirm("清除目前作答紀錄？")) return;
+      state = { answers: {}, results: {}, unlocked: state.unlocked };
+      saveState();
+      current = 0;
+      rebuildActiveIds();
+      render();
+    }
+
+    let view = "fill";
+    function setView(v) {
+      view = v;
+      document.getElementById("tabFill").classList.toggle("on", v === "fill");
+      document.getElementById("tabMatch").classList.toggle("on", v === "match");
+      document.getElementById("fillPanel").classList.toggle("hidden", v !== "fill");
+      document.getElementById("fillFooter").classList.toggle("hidden", v !== "fill");
+      document.getElementById("matchPanel").classList.toggle("hidden", v !== "match");
+      document.getElementById("mode").disabled = document.getElementById("order").disabled = v === "match";
+      if (v === "match") renderMatch();
+    }
+    function renderMatch() {
+      const chap = document.getElementById("chapter").value;
+      const pool = shuffle(MATCH.filter(m => chap === "all" || m[0] === chap)).slice(0, 6);
+      const mL = document.getElementById("mL"), mR = document.getElementById("mR"), errBox = document.getElementById("mErrs");
+      document.getElementById("matchChap").textContent = chap === "all" ? "全部章節" : chap;
+      mL.innerHTML = ""; mR.innerHTML = ""; errBox.innerHTML = "";
+      let sel = null, done = 0, miss = 0;
+      const errs = [];
+      const score = () => document.getElementById("matchScore").textContent = `配對 ${done} / ${pool.length}　錯 ${miss}` + (done === pool.length ? "　完成！" : "");
+      const make = (side, k, text, box) => {
+        const b = document.createElement("button");
+        b.className = "mi"; b.textContent = text; b.dataset.s = side; b.dataset.k = k;
+        b.onclick = () => {
+          if (b.classList.contains("done")) return;
+          if (!sel || sel.dataset.s === side) { if (sel) sel.classList.remove("sel"); sel = b; b.classList.add("sel"); return; }
+          const a = sel; sel = null;
+          if (a.dataset.k === b.dataset.k) { [a, b].forEach(x => { x.classList.remove("sel"); x.classList.add("done"); }); done++; }
+          else {
+            miss++;
+            const l = side === "L" ? b : a, r = side === "L" ? a : b;
+            l.classList.add("miss");
+            errs.push(`✗ ${l.textContent} → 你選「${r.textContent}」，正確：「${pool[l.dataset.k][2]}」`);
+            errBox.innerHTML = errs.join("<br>");
+            [a, b].forEach(x => x.classList.add("bad"));
+            setTimeout(() => [a, b].forEach(x => x.classList.remove("bad", "sel")), 900);
+          }
+          score();
+        };
+        box.appendChild(b);
+      };
+      shuffle(pool.map((p, i) => [i, p[1]])).forEach(([k, t]) => make("L", k, t, mL));
+      shuffle(pool.map((p, i) => [i, p[2]])).forEach(([k, t]) => make("R", k, t, mR));
+      score();
+    }
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./service-worker.js").catch(() => {});
+    }
+    boot();
+  </script>
+</body>
+</html>
